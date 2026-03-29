@@ -1,0 +1,137 @@
+<!-- SUCCESS STATE -->
+<div class="screen success-screen" *ngIf="state === 'success'">
+  <div class="success-inner">
+    <div class="success-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+    </div>
+    <h2>That's a wrap.</h2>
+    <p>Thanks, {{ form.value.fullName?.split(' ')[0] }}. Your video message has been uploaded successfully.</p>
+    <button class="btn btn-ghost" (click)="reset()">Create another one</button>
+  </div>
+</div>
+
+<!-- MAIN FORM -->
+<div class="screen main-screen" *ngIf="state !== 'success'">
+
+  <header class="page-header">
+    <div class="wordmark">CRS30</div>
+    <p class="tagline">Record a short message to help make Callie&rsquo;s 30th unforgettable.</p>
+  </header>
+
+  <!-- ERROR BANNER -->
+  <div class="error-banner" *ngIf="errorMessage">
+    <span [innerHTML]="errorMessage"></span>
+    <button (click)="errorMessage = ''">✕</button>
+  </div>
+
+  <!-- STEP 1: VIDEO -->
+  <section class="card" [class.card--done]="videoReady">
+    <div class="card-label">
+      <span class="step">01</span>
+      <span>Your Birthday Message</span>
+      <span class="badge" *ngIf="videoReady">✓ Ready</span>
+    </div>
+
+    <!-- IDLE: choose method -->
+    <div class="video-options" *ngIf="state === 'idle'">
+      <button class="video-btn" (click)="startCamera()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M15 10l4.553-2.069A1 1 0 0121 8.82v6.36a1 1 0 01-1.447.89L15 14M5 8h10a2 2 0 012 2v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4a2 2 0 012-2z"/>
+        </svg>
+        Record with camera
+      </button>
+      <div class="divider">or</div>
+      <button class="video-btn video-btn--secondary" (click)="triggerFileInput()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M16 12l-4-4-4 4M12 8v8"/>
+        </svg>
+        Upload from device<br>(five 720p minutes or fewer)
+      </button>
+      <input #fileInput type="file" accept="video/*" class="hidden" (change)="onFileSelected($event)">
+    </div>
+
+    <!-- RECORDING STATE -->
+    <div class="recording-view" *ngIf="state === 'recording'">
+      <div class="live-wrapper">
+        <video #livePreview autoplay muted playsinline class="video-el"></video>
+        <div class="rec-badge" *ngIf="isRecording">
+          <span class="rec-dot"></span> {{ formatTime(recordingSeconds) }}<span class="rec-limit"> / {{ formatTime(300) }}</span>
+        </div>
+      </div>
+      <div class="recording-controls">
+        <button class="btn btn-danger" *ngIf="isRecording" (click)="stopRecording()">
+          ■ Stop Recording
+        </button>
+        <button class="btn btn-primary" *ngIf="!isRecording" (click)="startRecording()">
+          ● Start Recording
+        </button>
+        <button class="btn btn-ghost" (click)="cancelCamera()">Cancel</button>
+      </div>
+    </div>
+
+    <!-- PREVIEW STATE -->
+    <div class="preview-view" *ngIf="state === 'preview' || (state === 'uploading' && videoReady)">
+      <video #videoPreview [src]="previewUrl!" controls playsinline class="video-el"></video>
+      <div class="preview-meta">
+        <span *ngIf="attachedFile">{{ attachedFile.name }}</span>
+        <span *ngIf="recordedBlob">Recorded message — {{ formatTime(recordingSeconds) }}</span>
+        <button class="btn-link" (click)="retake()" *ngIf="state !== 'uploading'">Choose different video message</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 2: DETAILS FORM -->
+  <section class="card" [formGroup]="form">
+    <div class="card-label">
+      <span class="step">02</span>
+      <span>Your Details</span>
+      <p>Your details are used only to link your video message. Callie almost certainly has your contact details but if I&mdash;Grant&mdash;see a problem with your video recording/upload, I will be in touch so you can resend one!</p>
+    </div>
+
+    <div class="form-grid">
+      <div class="field field--full">
+        <label for="fullName">Full Name *</label>
+        <input id="fullName" type="text" formControlName="fullName" placeholder="Phyllis Faurmout" autocomplete="name">
+        <span class="field-error" *ngIf="form.get('fullName')?.invalid && form.get('fullName')?.touched">
+          Please enter your full name.
+        </span>
+      </div>
+
+      <div class="field">
+        <label for="email">Email Address</label>
+        <input id="email" type="email" formControlName="email" placeholder="phyllis@calliesfriends.com" autocomplete="email">
+        <span class="field-error" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
+          Enter a valid email.
+        </span>
+      </div>
+
+      <div class="field">
+        <label for="mobile">Mobile Number</label>
+        <input id="mobile" type="tel" formControlName="mobile" placeholder="(555) 000-0000" autocomplete="tel">
+      </div>
+
+      <div class="contact-error" *ngIf="form.errors?.['contactRequired'] && form.touched">
+        Please provide at least an email or mobile number.
+      </div>
+    </div>
+  </section>
+
+  <!-- SUBMIT -->
+  <div class="submit-area" *ngIf="state !== 'uploading'">
+    <button class="btn btn-submit" (click)="submit()" [disabled]="!videoReady">
+      Send Birthday Message →
+    </button>
+    <span class="submit-hint" *ngIf="!videoReady">Add a birthday message first</span>
+  </div>
+
+  <!-- UPLOAD PROGRESS -->
+  <div class="progress-area" *ngIf="state === 'uploading'">
+    <div class="progress-label">Uploading… {{ uploadProgress }}%</div>
+    <div class="progress-track">
+      <div class="progress-fill" [style.width.%]="uploadProgress"></div>
+    </div>
+  </div>
+
+</div>

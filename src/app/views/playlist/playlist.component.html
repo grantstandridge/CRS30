@@ -1,0 +1,87 @@
+<!-- LOADING -->
+<div class="state-screen" *ngIf="loading">
+  <div class="spinner"></div>
+  <p>Loading clips…</p>
+</div>
+
+<!-- ERROR -->
+<div class="state-screen" *ngIf="!loading && error">
+  <p class="error-msg">{{ error }}</p>
+</div>
+
+<!-- EMPTY -->
+<div class="state-screen" *ngIf="!loading && !error && uploads().length === 0">
+  <p class="muted">No clips have been uploaded yet.</p>
+</div>
+
+<!-- PLAYLIST VIEW -->
+<div class="playlist-layout" *ngIf="!loading && !error && uploads().length > 0">
+
+  <!-- LEFT: Player -->
+  <div class="player-panel">
+    <div class="now-playing-label">NOW PLAYING</div>
+
+    <video
+      #player
+      class="main-player"
+      [src]="activeClip().videoUrl"
+      controls
+      playsinline
+      (ended)="onEnded()"
+    ></video>
+
+    <div class="clip-meta" *ngIf="activeClip() as clip">
+      <div class="clip-meta-name">{{ clip.fullName }}</div>
+      <div class="clip-meta-details">
+        <span *ngIf="clip.email">{{ clip.email }}</span>
+        <span class="dot" *ngIf="clip.email && clip.mobile">·</span>
+        <span *ngIf="clip.mobile">{{ clip.mobile }}</span>
+        <span class="dot">·</span>
+        <span>{{ formatDate(clip.uploadedAt) }}</span>
+      </div>
+    </div>
+
+    <div class="player-controls">
+      <button class="ctrl-btn" (click)="prev()" [disabled]="activeIndex() === 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+        Prev
+      </button>
+      <span class="ctrl-counter">
+        {{ formatIndex(activeIndex()) }} / {{ formatIndex(uploads().length - 1) }}
+      </span>
+      <button class="ctrl-btn" (click)="next()" [disabled]="activeIndex() === uploads().length - 1">
+        Next
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="9 18 15 12 9 6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- RIGHT: Queue -->
+  <div class="queue-panel">
+    <div class="queue-header">
+      <span class="queue-title">ALL CLIPS</span>
+      <span class="queue-count">{{ uploads().length }}</span>
+    </div>
+
+    <ul class="queue-list">
+      <li
+        *ngFor="let clip of uploads(); let i = index"
+        class="queue-item"
+        [class.queue-item--active]="i === activeIndex()"
+        (click)="selectClip(i)"
+      >
+        <span class="q-index">{{ formatIndex(i) }}</span>
+        <div class="q-info">
+          <span class="q-name">{{ clip.fullName }}</span>
+          <span class="q-date">{{ formatDate(clip.uploadedAt) }}</span>
+        </div>
+        <span class="q-playing" *ngIf="i === activeIndex()">▶</span>
+      </li>
+    </ul>
+  </div>
+
+</div>
